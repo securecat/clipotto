@@ -8,10 +8,13 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -29,9 +32,10 @@ namespace Clipotto
     // アプリ情報はここでまとめて管理
     static class AppInfo
     {
+        // exe・フォルダ名・設定ファイルの場所などに使う名前。画面に出す名前は Texts.AppName
         public const string Name = "Clipotto";
         public const string Version = "1.1.0.0";
-        public const string Description = "クリップボードの画像を自動で保存するツール";
+        public const string Description = "Automatically saves images copied to the clipboard";
         public const string Copyright = "Copyright (c) 2026 securecat";
         public const string License = "Released under the MIT License.";
         public const string RepositoryUrl = "https://github.com/securecat/clipotto";
@@ -49,6 +53,204 @@ namespace Clipotto
             catch { }
             // アイコンなしでビルドした場合。呼び出し側で Dispose できるように複製を返す
             return new Icon(SystemIcons.Application, size);
+        }
+    }
+
+    // 画面に表示する文言（日本語・英語）
+    class Texts
+    {
+        public string AppName;
+        public string Description;
+        public string AlreadyRunning;
+        public string MenuOpenFolder;
+        public string MenuPause;
+        public string MenuSettings;
+        public string MenuAbout;
+        public string MenuExit;
+        public string TrayWatching;
+        public string TrayPaused;
+        public string Saved;
+        public string SaveFailed;
+        public string SettingsSaveFailed;
+        public string AboutTitle;
+        public string SettingsTitle;
+        public string NotifyOnSave;
+        public string SaveFolder;
+        public string Browse;
+        public string ResetFolder;
+        public string ChooseFolder;
+        public string Language;
+        public string LanguageAuto;
+        public string Ok;
+        public string Cancel;
+        public string FolderCreateFailed;
+
+        public static readonly Texts Japanese = new Texts
+        {
+            AppName = "クリポット",
+            Description = "クリップボードの画像を自動で保存するツール",
+            AlreadyRunning = "クリポットはすでに起動しています。",
+            MenuOpenFolder = "保存フォルダを開く",
+            MenuPause = "一時停止",
+            MenuSettings = "設定...",
+            MenuAbout = "クリポットについて",
+            MenuExit = "終了",
+            TrayWatching = "クリポット（監視中）",
+            TrayPaused = "クリポット（一時停止中）",
+            Saved = "画像を保存しました",
+            SaveFailed = "保存に失敗しました",
+            SettingsSaveFailed = "設定を保存できませんでした",
+            AboutTitle = "クリポットについて",
+            SettingsTitle = "クリポットの設定",
+            NotifyOnSave = "保存時に通知する(&N)",
+            SaveFolder = "保存先フォルダ(&F)",
+            Browse = "参照(&B)...",
+            ResetFolder = "既定に戻す(&R)",
+            ChooseFolder = "画像の保存先フォルダを選んでください。",
+            Language = "表示言語(&L)",
+            LanguageAuto = "自動（Windows の設定に合わせる）",
+            Ok = "OK",
+            Cancel = "キャンセル",
+            FolderCreateFailed = "保存先フォルダを作成できませんでした。",
+        };
+
+        public static readonly Texts English = new Texts
+        {
+            AppName = "Clipotto",
+            Description = "Automatically saves images copied to the clipboard",
+            AlreadyRunning = "Clipotto is already running.",
+            MenuOpenFolder = "Open save folder",
+            MenuPause = "Pause",
+            MenuSettings = "Settings...",
+            MenuAbout = "About Clipotto",
+            MenuExit = "Exit",
+            TrayWatching = "Clipotto (watching)",
+            TrayPaused = "Clipotto (paused)",
+            Saved = "Image saved",
+            SaveFailed = "Failed to save the image",
+            SettingsSaveFailed = "Failed to save the settings",
+            AboutTitle = "About Clipotto",
+            SettingsTitle = "Clipotto Settings",
+            NotifyOnSave = "&Notify when an image is saved",
+            SaveFolder = "Save &folder",
+            Browse = "&Browse...",
+            ResetFolder = "&Reset to default",
+            ChooseFolder = "Choose the folder to save images to.",
+            Language = "&Language",
+            LanguageAuto = "Automatic (match Windows)",
+            Ok = "OK",
+            Cancel = "Cancel",
+            FolderCreateFailed = "Failed to create the save folder.",
+        };
+
+        // 言語の選択肢に出す名前。どの言語の UI でも、その言語自身の表記で出す
+        public const string JapaneseName = "日本語";
+        public const string EnglishName = "English";
+
+        public static Texts Current = English;
+
+        public static Texts For(string language)
+        {
+            if (language == Settings.LanguageJapanese) return Japanese;
+            if (language == Settings.LanguageEnglish) return English;
+            // 自動：Windows の表示言語に合わせる
+            return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ja" ? Japanese : English;
+        }
+
+        // 「保存先フォルダ(&F)」のようなアクセスキー付きの文言から、読み上げ用の名前を作る
+        public static string WithoutAccessKey(string text)
+        {
+            return Regex.Replace(text, @"\(&\w\)", "").Replace("&", "");
+        }
+    }
+
+    // 設定。設定ファイルが無いときや読めないときは、初期値のまま使う
+    class Settings
+    {
+        public const string LanguageAuto = "auto";
+        public const string LanguageJapanese = "ja";
+        public const string LanguageEnglish = "en";
+
+        public bool NotifyOnSave = true;
+        public bool Paused = false;
+        public string SaveFolder = ""; // 空なら既定の場所
+        public string Language = LanguageAuto;
+
+        public static string FilePath
+        {
+            get
+            {
+                return Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    AppInfo.Name, "settings.ini");
+            }
+        }
+
+        // 既定の保存先：ピクチャ\Clipotto
+        public static string DefaultSaveFolder
+        {
+            get
+            {
+                return Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), AppInfo.Name);
+            }
+        }
+
+        public string EffectiveSaveFolder
+        {
+            get { return SaveFolder.Length > 0 ? SaveFolder : DefaultSaveFolder; }
+        }
+
+        public static Settings Load()
+        {
+            var s = new Settings();
+            try
+            {
+                if (!File.Exists(FilePath)) return s;
+                foreach (string line in File.ReadAllLines(FilePath, Encoding.UTF8))
+                {
+                    if (line.TrimStart().StartsWith(";")) continue;
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0) continue;
+                    string key = line.Substring(0, eq).Trim();
+                    string value = line.Substring(eq + 1).Trim();
+                    bool b;
+                    switch (key)
+                    {
+                        case "NotifyOnSave":
+                            if (bool.TryParse(value, out b)) s.NotifyOnSave = b;
+                            break;
+                        case "Paused":
+                            if (bool.TryParse(value, out b)) s.Paused = b;
+                            break;
+                        case "SaveFolder":
+                            s.SaveFolder = value;
+                            break;
+                        case "Language":
+                            if (value == LanguageAuto || value == LanguageJapanese || value == LanguageEnglish)
+                            {
+                                s.Language = value;
+                            }
+                            break;
+                    }
+                }
+            }
+            catch { } // 読めなければ初期値で起動する
+            return s;
+        }
+
+        public void Save()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+            var lines = new[]
+            {
+                "; " + AppInfo.Name + " settings",
+                "NotifyOnSave=" + (NotifyOnSave ? "true" : "false"),
+                "Paused=" + (Paused ? "true" : "false"),
+                "SaveFolder=" + SaveFolder,
+                "Language=" + Language,
+            };
+            File.WriteAllLines(FilePath, lines, new UTF8Encoding(false));
         }
     }
 
@@ -151,6 +353,167 @@ namespace Clipotto
         }
     }
 
+    // クリップボードの画像を、なるべく透過情報を保ったまま PNG のデータとして取り出す
+    static class ClipboardImage
+    {
+        private static readonly byte[] PngSignature = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+        private const int CF_DIBV5 = 17;
+        private const int BI_RGB = 0;
+        private const int BI_BITFIELDS = 3;
+
+        // 画像が無ければ null
+        public static byte[] ReadAsPng()
+        {
+            // 他のアプリがクリップボードを掴んでいることがあるので数回リトライ
+            for (int i = 0; i < 5; i++)
+            {
+                try
+                {
+                    return TryRead();
+                }
+                catch (ExternalException)
+                {
+                    Thread.Sleep(100);
+                }
+            }
+            return null;
+        }
+
+        private static byte[] TryRead()
+        {
+            IDataObject data = Clipboard.GetDataObject();
+            if (data == null) return null;
+
+            // 1. PNG 形式：コピー元が PNG で入れてくれていれば、透過情報も含めてそのまま使える
+            foreach (string format in new[] { "PNG", "image/png" })
+            {
+                byte[] png = ReadPng(data, format);
+                if (png != null) return png;
+            }
+
+            // 2. CF_DIBV5：32 ビットの画像なら、透過情報を持っていることがある
+            byte[] fromDib = ReadDibV5(data);
+            if (fromDib != null) return fromDib;
+
+            // 3. それ以外の画像：透過情報は失われる
+            if (!Clipboard.ContainsImage()) return null;
+            using (Image img = Clipboard.GetImage())
+            {
+                return img != null ? EncodePng(img) : null;
+            }
+        }
+
+        private static byte[] ReadBytes(IDataObject data, string format)
+        {
+            if (!data.GetDataPresent(format, false)) return null;
+            var stream = data.GetData(format, false) as Stream;
+            if (stream == null) return null;
+            using (stream)
+            using (var ms = new MemoryStream())
+            {
+                stream.CopyTo(ms);
+                return ms.ToArray();
+            }
+        }
+
+        internal static byte[] ReadPng(IDataObject data, string format)
+        {
+            byte[] bytes = ReadBytes(data, format);
+            if (bytes == null || bytes.Length < PngSignature.Length) return null;
+            for (int i = 0; i < PngSignature.Length; i++)
+            {
+                if (bytes[i] != PngSignature[i]) return null;
+            }
+
+            // 画像として読めるか確かめる
+            try
+            {
+                using (var ms = new MemoryStream(bytes))
+                using (Image.FromStream(ms)) { }
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
+            return bytes;
+        }
+
+        internal static byte[] ReadDibV5(IDataObject data)
+        {
+            byte[] dib = ReadBytes(data, DataFormats.GetFormat(CF_DIBV5).Name);
+            if (dib == null || dib.Length < 40) return null;
+
+            int headerSize = BitConverter.ToInt32(dib, 0);
+            int width = BitConverter.ToInt32(dib, 4);
+            int height = BitConverter.ToInt32(dib, 8);
+            int bitCount = BitConverter.ToInt16(dib, 14);
+            int compression = BitConverter.ToInt32(dib, 16);
+            int colorsUsed = BitConverter.ToInt32(dib, 32);
+            if (headerSize < 40 || bitCount != 32 || width <= 0 || height == 0) return null;
+            if (compression != BI_RGB && compression != BI_BITFIELDS) return null;
+
+            int offset = headerSize + colorsUsed * 4;
+            if (compression == BI_BITFIELDS)
+            {
+                // 色の並びが BGRA 以外のものは扱わない
+                int maskOffset = headerSize >= 52 ? 40 : headerSize;
+                if (dib.Length < maskOffset + 12) return null;
+                if (BitConverter.ToUInt32(dib, maskOffset) != 0x00FF0000 ||
+                    BitConverter.ToUInt32(dib, maskOffset + 4) != 0x0000FF00 ||
+                    BitConverter.ToUInt32(dib, maskOffset + 8) != 0x000000FF)
+                {
+                    return null;
+                }
+                if (headerSize == 40) offset += 12;
+            }
+
+            bool bottomUp = height > 0;
+            int rows = Math.Abs(height);
+            int stride = width * 4;
+            if ((long)offset + (long)stride * rows > dib.Length) return null;
+
+            // アルファ値がすべて 0 なら、透過情報を持たない画像として扱う（3. に任せる）
+            bool hasAlpha = false;
+            for (long p = offset + 3; p < offset + (long)stride * rows; p += 4)
+            {
+                if (dib[p] != 0)
+                {
+                    hasAlpha = true;
+                    break;
+                }
+            }
+            if (!hasAlpha) return null;
+
+            using (var bmp = new Bitmap(width, rows, PixelFormat.Format32bppArgb))
+            {
+                BitmapData bits = bmp.LockBits(
+                    new Rectangle(0, 0, width, rows), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+                try
+                {
+                    for (int y = 0; y < rows; y++)
+                    {
+                        int source = bottomUp ? rows - 1 - y : y;
+                        Marshal.Copy(dib, offset + source * stride, bits.Scan0 + y * bits.Stride, stride);
+                    }
+                }
+                finally
+                {
+                    bmp.UnlockBits(bits);
+                }
+                return EncodePng(bmp);
+            }
+        }
+
+        private static byte[] EncodePng(Image img)
+        {
+            using (var ms = new MemoryStream())
+            {
+                img.Save(ms, ImageFormat.Png);
+                return ms.ToArray();
+            }
+        }
+    }
+
     static class Program
     {
         [STAThread]
@@ -158,61 +521,67 @@ namespace Clipotto
         {
             Dpi.EnableAwareness();
 
+            Settings settings = Settings.Load();
+            Texts.Current = Texts.For(settings.Language);
+
             bool createdNew;
             using (var mutex = new Mutex(true, "Clipotto_SingleInstance", out createdNew))
             {
                 if (!createdNew)
                 {
-                    MessageBox.Show(AppInfo.Name + " はすでに起動しています。", AppInfo.Name);
+                    MessageBox.Show(Texts.Current.AlreadyRunning, Texts.Current.AppName);
                     return;
                 }
                 Application.EnableVisualStyles();
-                Application.Run(new ClipottoContext());
+                Application.Run(new ClipottoContext(settings));
             }
         }
     }
 
     class ClipottoContext : ApplicationContext
     {
+        private readonly Settings settings;
         private readonly NotifyIcon tray;
         private readonly ContextMenuStrip menu;
         private Font menuFont = null;
         private readonly ClipboardWatcher watcher;
-        private readonly string saveDir;
+        private readonly ToolStripMenuItem openFolderItem;
         private readonly ToolStripMenuItem pauseItem;
-        private readonly ToolStripMenuItem notifyItem;
+        private readonly ToolStripMenuItem settingsItem;
+        private readonly ToolStripMenuItem aboutItem;
+        private readonly ToolStripMenuItem exitItem;
         private string lastHash = null;
-        private bool paused = false;
         private AboutForm aboutForm = null;
+        private SettingsForm settingsForm = null;
 
-        public ClipottoContext()
+        public ClipottoContext(Settings settings)
         {
-            // 保存先: ピクチャ\Clipotto
-            saveDir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), AppInfo.Name);
-            Directory.CreateDirectory(saveDir);
+            this.settings = settings;
 
             menu = new ContextMenuStrip();
             // 開くたびに、表示するモニターの拡大率と、Windows の文字サイズの設定に合わせる
             menu.Opening += (s, e) => UpdateMenuFont();
-            menu.Items.Add("保存フォルダを開く", null, (s, e) => OpenFolder());
-            pauseItem = new ToolStripMenuItem("一時停止", null, (s, e) => TogglePause());
-            menu.Items.Add(pauseItem);
-            notifyItem = new ToolStripMenuItem("保存時に通知する", null, (s, e) =>
+            openFolderItem = new ToolStripMenuItem("", null, (s, e) => OpenFolder());
+            pauseItem = new ToolStripMenuItem("", null, (s, e) => TogglePause());
+            pauseItem.Checked = settings.Paused;
+            settingsItem = new ToolStripMenuItem("", null, (s, e) => ShowSettings());
+            aboutItem = new ToolStripMenuItem("", null, (s, e) => ShowAbout());
+            exitItem = new ToolStripMenuItem("", null, (s, e) => ExitThread());
+            menu.Items.AddRange(new ToolStripItem[]
             {
-                notifyItem.Checked = !notifyItem.Checked;
+                openFolderItem,
+                pauseItem,
+                new ToolStripSeparator(),
+                settingsItem,
+                aboutItem,
+                exitItem,
             });
-            notifyItem.Checked = true;
-            menu.Items.Add(notifyItem);
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(AppInfo.Name + " について", null, (s, e) => ShowAbout());
-            menu.Items.Add("終了", null, (s, e) => ExitThread());
 
             tray = new NotifyIcon();
             UpdateTrayIcon();
             tray.ContextMenuStrip = menu;
             tray.DoubleClick += (s, e) => OpenFolder();
-            UpdateTrayText();
+            ApplyTexts();
             tray.Visible = true;
 
             watcher = new ClipboardWatcher();
@@ -249,21 +618,84 @@ namespace Clipotto
             if (old != null) old.Dispose();
         }
 
+        // いまの言語で、メニューなどの文言を設定し直す
+        private void ApplyTexts()
+        {
+            Texts t = Texts.Current;
+            openFolderItem.Text = t.MenuOpenFolder;
+            pauseItem.Text = t.MenuPause;
+            settingsItem.Text = t.MenuSettings;
+            aboutItem.Text = t.MenuAbout;
+            exitItem.Text = t.MenuExit;
+            UpdateTrayText();
+            if (aboutForm != null && !aboutForm.IsDisposed) aboutForm.RefreshTexts();
+        }
+
         private void UpdateTrayText()
         {
-            tray.Text = AppInfo.Name + (paused ? "（一時停止中）" : "（監視中）");
+            tray.Text = settings.Paused ? Texts.Current.TrayPaused : Texts.Current.TrayWatching;
+        }
+
+        private void ShowError(string title, string message)
+        {
+            tray.ShowBalloonTip(3000, title, message, ToolTipIcon.Error);
+        }
+
+        private void SaveSettings()
+        {
+            try
+            {
+                settings.Save();
+            }
+            catch (Exception ex)
+            {
+                ShowError(Texts.Current.SettingsSaveFailed, ex.Message);
+            }
         }
 
         private void OpenFolder()
         {
-            Process.Start("explorer.exe", "\"" + saveDir + "\"");
+            string folder = settings.EffectiveSaveFolder;
+            try
+            {
+                Directory.CreateDirectory(folder);
+                Process.Start("explorer.exe", "\"" + folder + "\"");
+            }
+            catch (Exception ex)
+            {
+                ShowError(Texts.Current.FolderCreateFailed, ex.Message);
+            }
         }
 
         private void TogglePause()
         {
-            paused = !paused;
-            pauseItem.Checked = paused;
+            settings.Paused = !settings.Paused;
+            pauseItem.Checked = settings.Paused;
             UpdateTrayText();
+            SaveSettings();
+        }
+
+        private void ShowSettings()
+        {
+            // すでに開いていれば前面に出すだけ
+            if (settingsForm != null && !settingsForm.IsDisposed)
+            {
+                settingsForm.Activate();
+                return;
+            }
+            settingsForm = new SettingsForm(settings, ApplySettings);
+            settingsForm.Show();
+        }
+
+        // 設定ダイアログで「OK」が押されたとき
+        private void ApplySettings(Settings changed)
+        {
+            settings.NotifyOnSave = changed.NotifyOnSave;
+            settings.SaveFolder = changed.SaveFolder;
+            settings.Language = changed.Language;
+            Texts.Current = Texts.For(settings.Language);
+            ApplyTexts();
+            SaveSettings();
         }
 
         private void ShowAbout()
@@ -280,50 +712,31 @@ namespace Clipotto
 
         private void OnClipboardChanged(object sender, EventArgs e)
         {
-            if (paused) return;
+            if (settings.Paused) return;
 
             try
             {
-                Image img = null;
+                byte[] data = ClipboardImage.ReadAsPng();
+                if (data == null) return;
 
-                // 他のアプリがクリップボードを掴んでいることがあるので数回リトライ
-                for (int i = 0; i < 5 && img == null; i++)
+                // 同じ画像の重複保存を防ぐ（1回のコピーで通知が複数来ることがあるため）
+                string hash = ComputeHash(data);
+                if (hash == lastHash) return;
+                lastHash = hash;
+
+                string folder = settings.EffectiveSaveFolder;
+                Directory.CreateDirectory(folder);
+                string name = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".png";
+                File.WriteAllBytes(Path.Combine(folder, name), data);
+
+                if (settings.NotifyOnSave)
                 {
-                    try
-                    {
-                        if (!Clipboard.ContainsImage()) return;
-                        img = Clipboard.GetImage();
-                    }
-                    catch (ExternalException)
-                    {
-                        Thread.Sleep(100);
-                    }
-                }
-                if (img == null) return;
-
-                using (img)
-                using (var ms = new MemoryStream())
-                {
-                    img.Save(ms, ImageFormat.Png);
-                    byte[] data = ms.ToArray();
-
-                    // 同じ画像の重複保存を防ぐ（1回のコピーで通知が複数来ることがあるため）
-                    string hash = ComputeHash(data);
-                    if (hash == lastHash) return;
-                    lastHash = hash;
-
-                    string name = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".png";
-                    File.WriteAllBytes(Path.Combine(saveDir, name), data);
-
-                    if (notifyItem.Checked)
-                    {
-                        tray.ShowBalloonTip(1500, "画像を保存しました", name, ToolTipIcon.Info);
-                    }
+                    tray.ShowBalloonTip(1500, Texts.Current.Saved, name, ToolTipIcon.Info);
                 }
             }
             catch (Exception ex)
             {
-                tray.ShowBalloonTip(3000, "保存に失敗しました", ex.Message, ToolTipIcon.Error);
+                ShowError(Texts.Current.SaveFailed, ex.Message);
             }
         }
 
@@ -338,6 +751,7 @@ namespace Clipotto
         protected override void ExitThreadCore()
         {
             if (aboutForm != null && !aboutForm.IsDisposed) aboutForm.Close();
+            if (settingsForm != null && !settingsForm.IsDisposed) settingsForm.Close();
             SystemEvents.DisplaySettingsChanged -= OnSystemSettingsChanged;
             SystemEvents.UserPreferenceChanged -= OnSystemSettingsChanged;
             watcher.Dispose();
@@ -349,13 +763,14 @@ namespace Clipotto
         }
     }
 
-    // 「Clipotto について」ダイアログ
-    class AboutForm : Form
+    // ダイアログの土台
+    //
+    // 中身の文字は、Windows 標準の文字サイズの 4/3 倍にする（拡大率・文字サイズが 100% のとき 16px）。
+    // 余白などの大きさも、同じ割合で大きくする。表示するモニターの拡大率や、Windows の文字サイズの
+    // 設定が変わったときは、中身を作り直す。
+    abstract class ScaledDialog : Form
     {
         private const int WM_DPICHANGED = 0x02E0;
-
-        // 中身の文字は、Windows 標準の文字サイズの 4/3 倍にする（拡大率・文字サイズが 100% のとき 16px）。
-        // 余白やアイコンの大きさも、同じ割合で大きくする
         private const float ContentScale = 4f / 3f;
 
         [StructLayout(LayoutKind.Sequential)]
@@ -364,52 +779,57 @@ namespace Clipotto
         private int dpi;
         private Font contentFont = null;
         private Font titleFont = null;
-        private Image iconImage = null;
         private readonly Icon windowIcon;
-        private Button okButton = null;
-        private LinkLabel repoLink = null;
 
-        public AboutForm()
+        protected ScaledDialog()
         {
-            Text = AppInfo.Name + " について";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.CenterScreen;
-            AutoScaleMode = AutoScaleMode.None; // 拡大は BuildContent で自前で行う
+            AutoScaleMode = AutoScaleMode.None; // 拡大は Rebuild で自前で行う
             AutoSize = true;
             AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            // 支援技術にダイアログとして伝える。スクリーンリーダーが、開いたときに本文を読み上げる
+            AccessibleRole = AccessibleRole.Dialog;
             windowIcon = AppInfo.LoadIcon(SystemInformation.SmallIconSize);
             Icon = windowIcon;
 
             // CenterScreen では、マウスポインターのあるモニターに表示される
             dpi = Dpi.ForPoint(Cursor.Position);
-            BuildContent();
 
             // 開いている間に Windows の文字サイズの設定が変わったら、作り直す
             SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         }
 
+        protected Font TitleFont
+        {
+            get { return titleFont; }
+        }
+
         // 拡大率 100%・標準の文字サイズのときのピクセル値を、いまの表示に合わせて拡大する
-        private int S(int pixels)
+        protected int S(int pixels)
         {
             return Dpi.Scale(pixels * ContentScale, dpi);
         }
 
-        // ダイアログの中身を作る。拡大率や文字サイズが変わったときは、作り直す
-        private void BuildContent()
+        // 中身のコントロールを作る。最初にフォーカスを当てるコントロールを返すこと。
+        // 作り直しのたびに呼ばれるので、入力途中の値はフィールドに持っておくこと
+        protected abstract Control BuildContent();
+
+        // 中身を作る（作り直す）。派生クラスのコンストラクターの最後で呼ぶこと
+        protected void Rebuild()
         {
-            bool rebuilding = okButton != null;
-            bool focusOnLink = repoLink != null && repoLink.Focused;
+            bool rebuilding = Controls.Count > 0;
+            string focusedName = ActiveControl != null ? ActiveControl.Name : null;
 
             SuspendLayout();
             while (Controls.Count > 0) Controls[0].Dispose();
 
             Font oldContent = contentFont;
             Font oldTitle = titleFont;
-            Image oldImage = iconImage;
             using (var basis = SystemFonts.MessageBoxFont)
             {
                 contentFont = Dpi.CreateFont(basis, ContentScale, FontStyle.Regular, dpi);
@@ -418,95 +838,43 @@ namespace Clipotto
             Font = contentFont;
             if (oldContent != null) oldContent.Dispose();
             if (oldTitle != null) oldTitle.Dispose();
-            if (oldImage != null) oldImage.Dispose();
 
             Padding = new Padding(S(16));
-            int gap = S(3);
-
-            var layout = new TableLayoutPanel();
-            layout.AutoSize = true;
-            layout.ColumnCount = 2;
-            layout.RowCount = 2;
-            layout.Dock = DockStyle.Fill;
-
-            // 左: アイコン
-            var pic = new PictureBox();
-            int iconSize = S(64);
-            pic.Size = new Size(iconSize, iconSize);
-            pic.SizeMode = PictureBoxSizeMode.Zoom;
-            using (var icon = AppInfo.LoadIcon(new Size(iconSize, iconSize)))
-            {
-                iconImage = icon.ToBitmap();
-            }
-            pic.Image = iconImage;
-            pic.Margin = new Padding(0, 0, S(16), 0);
-            layout.Controls.Add(pic, 0, 0);
-
-            // 右: テキスト
-            var info = new FlowLayoutPanel();
-            info.FlowDirection = FlowDirection.TopDown;
-            info.AutoSize = true;
-            info.WrapContents = false;
-
-            Version v = Assembly.GetExecutingAssembly().GetName().Version;
-            var title = MakeLabel(AppInfo.Name + "  v" + v.Major + "." + v.Minor + "." + v.Build, gap);
-            title.Font = titleFont;
-            info.Controls.Add(title);
-            info.Controls.Add(MakeLabel(AppInfo.Description, gap));
-
-            var copyright = MakeLabel(AppInfo.Copyright, gap);
-            copyright.Margin = new Padding(gap, S(14), gap, 0);
-            info.Controls.Add(copyright);
-            info.Controls.Add(MakeLabel(AppInfo.License, gap));
-
-            repoLink = null;
-            if (AppInfo.RepositoryUrl.Length > 0)
-            {
-                repoLink = new LinkLabel();
-                repoLink.Text = AppInfo.RepositoryUrl;
-                repoLink.AutoSize = true;
-                repoLink.Margin = new Padding(gap, S(14), gap, 0);
-                repoLink.LinkClicked += (s, e) =>
-                {
-                    try { Process.Start(AppInfo.RepositoryUrl); }
-                    catch (Exception ex) { MessageBox.Show(ex.Message, AppInfo.Name); }
-                };
-                info.Controls.Add(repoLink);
-            }
-            layout.Controls.Add(info, 1, 0);
-
-            // 下: OK ボタン
-            okButton = new Button();
-            okButton.Text = "OK";
-            okButton.AutoSize = true;
-            okButton.MinimumSize = new Size(S(88), 0);
-            okButton.Anchor = AnchorStyles.Right;
-            okButton.Margin = new Padding(gap, S(18), 0, 0);
-            okButton.Click += (s, e) => Close();
-            layout.Controls.Add(okButton, 0, 1);
-            layout.SetColumnSpan(okButton, 2);
-
-            Controls.Add(layout);
-            AcceptButton = okButton;
-            CancelButton = okButton;
+            Control target = BuildContent();
 
             // 作り直した場合は、フォーカスがあったコントロールにフォーカスを戻す
-            if (rebuilding) ActiveControl = focusOnLink ? (Control)repoLink : okButton;
+            if (rebuilding && !string.IsNullOrEmpty(focusedName))
+            {
+                Control[] found = Controls.Find(focusedName, true);
+                if (found.Length > 0) target = found[0];
+            }
+            ActiveControl = target;
             ResumeLayout(true);
         }
 
-        private static Label MakeLabel(string text, int gap)
+        protected Label MakeLabel(string text)
         {
             var label = new Label();
             label.Text = text;
             label.AutoSize = true;
-            label.Margin = new Padding(gap);
+            label.Margin = new Padding(S(3));
             return label;
+        }
+
+        protected Button MakeButton(string name, string text)
+        {
+            var button = new Button();
+            button.Name = name;
+            button.Text = text;
+            button.AutoSize = true;
+            button.MinimumSize = new Size(S(88), 0);
+            button.Margin = new Padding(S(3));
+            return button;
         }
 
         private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
         {
-            if (!IsDisposed) BuildContent();
+            if (!IsDisposed) Rebuild();
         }
 
         protected override void WndProc(ref Message m)
@@ -517,7 +885,7 @@ namespace Clipotto
                 dpi = (int)((long)m.WParam & 0xFFFF);
                 var suggested = (RECT)Marshal.PtrToStructure(m.LParam, typeof(RECT));
                 Location = new Point(suggested.Left, suggested.Top);
-                BuildContent();
+                Rebuild();
                 m.Result = IntPtr.Zero;
                 return;
             }
@@ -535,9 +903,267 @@ namespace Clipotto
             {
                 if (contentFont != null) contentFont.Dispose();
                 if (titleFont != null) titleFont.Dispose();
-                if (iconImage != null) iconImage.Dispose();
                 windowIcon.Dispose();
             }
+        }
+    }
+
+    // 「クリポットについて」ダイアログ
+    class AboutForm : ScaledDialog
+    {
+        private Image iconImage = null;
+
+        public AboutForm()
+        {
+            Rebuild();
+        }
+
+        // 表示言語が変わったとき
+        public void RefreshTexts()
+        {
+            Rebuild();
+        }
+
+        protected override Control BuildContent()
+        {
+            Texts t = Texts.Current;
+            Text = t.AboutTitle;
+            int gap = S(3);
+
+            var layout = new TableLayoutPanel();
+            layout.AutoSize = true;
+            layout.ColumnCount = 2;
+            layout.RowCount = 2;
+            layout.Dock = DockStyle.Fill;
+
+            // 左: アイコン
+            if (iconImage != null) iconImage.Dispose();
+            int iconSize = S(64);
+            using (var icon = AppInfo.LoadIcon(new Size(iconSize, iconSize)))
+            {
+                iconImage = icon.ToBitmap();
+            }
+            var pic = new PictureBox();
+            pic.Size = new Size(iconSize, iconSize);
+            pic.SizeMode = PictureBoxSizeMode.Zoom;
+            pic.Image = iconImage;
+            pic.Margin = new Padding(0, 0, S(16), 0);
+            layout.Controls.Add(pic, 0, 0);
+
+            // 右: テキスト
+            var info = new FlowLayoutPanel();
+            info.FlowDirection = FlowDirection.TopDown;
+            info.AutoSize = true;
+            info.WrapContents = false;
+
+            Version v = Assembly.GetExecutingAssembly().GetName().Version;
+            var title = MakeLabel(t.AppName + "  v" + v.Major + "." + v.Minor + "." + v.Build);
+            title.Font = TitleFont;
+            info.Controls.Add(title);
+            info.Controls.Add(MakeLabel(t.Description));
+
+            var copyright = MakeLabel(AppInfo.Copyright);
+            copyright.Margin = new Padding(gap, S(14), gap, 0);
+            info.Controls.Add(copyright);
+            info.Controls.Add(MakeLabel(AppInfo.License));
+
+            if (AppInfo.RepositoryUrl.Length > 0)
+            {
+                var link = new LinkLabel();
+                link.Name = "repository";
+                link.Text = AppInfo.RepositoryUrl;
+                link.AutoSize = true;
+                link.Margin = new Padding(gap, S(14), gap, 0);
+                link.LinkClicked += (s, e) =>
+                {
+                    try { Process.Start(AppInfo.RepositoryUrl); }
+                    catch (Exception ex) { MessageBox.Show(this, ex.Message, Texts.Current.AppName); }
+                };
+                info.Controls.Add(link);
+            }
+            layout.Controls.Add(info, 1, 0);
+
+            // 下: OK ボタン
+            Button ok = MakeButton("ok", t.Ok);
+            ok.Anchor = AnchorStyles.Right;
+            ok.Margin = new Padding(gap, S(18), 0, 0);
+            ok.Click += (s, e) => Close();
+            layout.Controls.Add(ok, 0, 1);
+            layout.SetColumnSpan(ok, 2);
+
+            Controls.Add(layout);
+            AcceptButton = ok;
+            CancelButton = ok;
+
+            // 最初のフォーカスは OK ボタン。本文は、スクリーンリーダーがダイアログを開いたときに読み上げる
+            return ok;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing && iconImage != null) iconImage.Dispose();
+        }
+    }
+
+    // 「設定」ダイアログ。「OK」で反映し、「キャンセル」で変更を捨てる
+    class SettingsForm : ScaledDialog
+    {
+        private static readonly string[] LanguageCodes =
+        {
+            Settings.LanguageAuto, Settings.LanguageJapanese, Settings.LanguageEnglish,
+        };
+
+        private readonly Action<Settings> apply;
+
+        // 入力途中の値（作り直しても消えないように、コントロールではなくここに持つ）
+        private bool notify;
+        private string folder;
+        private string language;
+
+        public SettingsForm(Settings current, Action<Settings> apply)
+        {
+            this.apply = apply;
+            notify = current.NotifyOnSave;
+            folder = current.EffectiveSaveFolder;
+            language = current.Language;
+            Rebuild();
+        }
+
+        protected override Control BuildContent()
+        {
+            Texts t = Texts.Current;
+            Text = t.SettingsTitle;
+            int gap = S(3);
+            int sectionGap = S(14);
+
+            var layout = new TableLayoutPanel();
+            layout.AutoSize = true;
+            layout.ColumnCount = 1;
+            layout.Dock = DockStyle.Fill;
+
+            // 保存時に通知する
+            var notifyBox = new CheckBox();
+            notifyBox.Name = "notify";
+            notifyBox.Text = t.NotifyOnSave;
+            notifyBox.AutoSize = true;
+            notifyBox.Margin = new Padding(gap);
+            notifyBox.Checked = notify;
+            notifyBox.CheckedChanged += (s, e) => notify = notifyBox.Checked;
+            layout.Controls.Add(notifyBox);
+
+            // 保存先フォルダ
+            Label folderLabel = MakeLabel(t.SaveFolder);
+            folderLabel.Margin = new Padding(gap, sectionGap, gap, 0);
+            layout.Controls.Add(folderLabel);
+
+            var folderBox = new TextBox();
+            folderBox.Name = "folder";
+            folderBox.ReadOnly = true; // 選べなくするのではなく、読み取り専用にして読めるようにする
+            folderBox.Text = folder;
+            folderBox.AccessibleName = Texts.WithoutAccessKey(t.SaveFolder);
+            folderBox.Width = S(400);
+            folderBox.Margin = new Padding(gap);
+            layout.Controls.Add(folderBox);
+
+            var folderButtons = new FlowLayoutPanel();
+            folderButtons.AutoSize = true;
+            folderButtons.WrapContents = false;
+            folderButtons.Margin = new Padding(0);
+            Button browse = MakeButton("browse", t.Browse);
+            browse.Click += (s, e) => BrowseFolder(folderBox);
+            folderButtons.Controls.Add(browse);
+            Button reset = MakeButton("reset", t.ResetFolder);
+            reset.Click += (s, e) =>
+            {
+                folder = Settings.DefaultSaveFolder;
+                folderBox.Text = folder;
+            };
+            folderButtons.Controls.Add(reset);
+            layout.Controls.Add(folderButtons);
+
+            // 表示言語
+            Label languageLabel = MakeLabel(t.Language);
+            languageLabel.Margin = new Padding(gap, sectionGap, gap, 0);
+            layout.Controls.Add(languageLabel);
+
+            var languageBox = new ComboBox();
+            languageBox.Name = "language";
+            languageBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            languageBox.AccessibleName = Texts.WithoutAccessKey(t.Language);
+            string[] languageNames = { t.LanguageAuto, Texts.JapaneseName, Texts.EnglishName };
+            languageBox.Items.AddRange(languageNames);
+            int widest = 0;
+            foreach (string name in languageNames)
+            {
+                widest = Math.Max(widest, TextRenderer.MeasureText(name, Font).Width);
+            }
+            languageBox.Width = widest + S(40);
+            languageBox.SelectedIndex = Math.Max(0, Array.IndexOf(LanguageCodes, language));
+            languageBox.SelectedIndexChanged += (s, e) =>
+            {
+                language = LanguageCodes[languageBox.SelectedIndex];
+            };
+            languageBox.Margin = new Padding(gap);
+            layout.Controls.Add(languageBox);
+
+            // OK・キャンセル
+            var buttons = new FlowLayoutPanel();
+            buttons.AutoSize = true;
+            buttons.WrapContents = false;
+            buttons.Anchor = AnchorStyles.Right;
+            buttons.Margin = new Padding(0, S(18), 0, 0);
+            Button ok = MakeButton("ok", t.Ok);
+            ok.Click += (s, e) => Confirm();
+            buttons.Controls.Add(ok);
+            Button cancel = MakeButton("cancel", t.Cancel);
+            cancel.Click += (s, e) => Close();
+            buttons.Controls.Add(cancel);
+            layout.Controls.Add(buttons);
+
+            Controls.Add(layout);
+            AcceptButton = ok;
+            CancelButton = cancel;
+
+            return notifyBox;
+        }
+
+        private void BrowseFolder(TextBox folderBox)
+        {
+            using (var dialog = new FolderBrowserDialog())
+            {
+                dialog.Description = Texts.Current.ChooseFolder;
+                dialog.ShowNewFolderButton = true;
+                if (Directory.Exists(folder)) dialog.SelectedPath = folder;
+                if (dialog.ShowDialog(this) == DialogResult.OK)
+                {
+                    folder = dialog.SelectedPath;
+                    folderBox.Text = folder;
+                }
+            }
+        }
+
+        private void Confirm()
+        {
+            try
+            {
+                Directory.CreateDirectory(folder);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, Texts.Current.FolderCreateFailed + Environment.NewLine + ex.Message,
+                    Texts.Current.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            var changed = new Settings();
+            changed.NotifyOnSave = notify;
+            // 既定の場所なら空にしておく（ピクチャフォルダの場所が変わっても追従するように）
+            changed.SaveFolder =
+                string.Equals(folder, Settings.DefaultSaveFolder, StringComparison.OrdinalIgnoreCase) ? "" : folder;
+            changed.Language = language;
+            apply(changed);
+            Close();
         }
     }
 

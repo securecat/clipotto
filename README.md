@@ -8,15 +8,14 @@
   A small Windows tray app that automatically saves images copied to the clipboard as files.
 </p>
 
-> **Note**
-> The app's user interface is in Japanese only. Menu names in this section are shown with their Japanese labels.
-
 ## Features
 
 - **Just copy, and it's saved** — Every time an image lands on the clipboard, such as a screenshot (Win + Shift + S) or a browser's "Copy image", it is saved as a PNG.
+- **Keeps transparency** — If the source app puts transparency information on the clipboard, it is kept in the saved PNG.
 - **Lightweight** — It uses Windows' clipboard change notifications instead of polling, so it uses almost no CPU.
 - **No duplicates** — If the same image is put on the clipboard several times in a row, it is saved only once.
 - **Lives in the system tray** — It stays out of your way and is operated from the right-click menu.
+- **English and Japanese** — The UI follows the Windows display language by default, and you can switch it in Settings.
 - **Easy to build** — No Visual Studio required. It builds with the C# compiler that comes with Windows.
 
 ## Screenshot
@@ -66,6 +65,8 @@ When you start `Clipotto.exe`, an icon appears in the system tray. From then on,
 
 ### Save location
 
+By default, images are saved to the following folder. You can change it in Settings.
+
 ```
 %USERPROFILE%\Pictures\Clipotto\
 ```
@@ -78,11 +79,23 @@ Right-click the icon to use the following menu items.
 
 | Menu item | Description |
 | --- | --- |
-| Open save folder (保存フォルダを開く) | Opens the save folder in File Explorer (you can also double-click the icon) |
-| Pause (一時停止) | Temporarily stops saving. Select it again to resume |
-| Notify on save (保存時に通知する) | Toggles whether a notification is shown when an image is saved |
-| About Clipotto (Clipotto について) | Shows the version and license information |
-| Exit (終了) | Exits Clipotto |
+| Open save folder | Opens the save folder in File Explorer (you can also double-click the icon) |
+| Pause | Temporarily stops saving. Select it again to resume |
+| Settings... | Opens the Settings dialog |
+| About Clipotto | Shows the version and license information |
+| Exit | Exits Clipotto |
+
+### Settings
+
+Choose "Settings..." from the tray menu to change the following. Changes take effect when you select "OK".
+
+| Setting | Description |
+| --- | --- |
+| Notify when an image is saved | Whether a notification is shown when an image is saved (on by default) |
+| Save folder | The folder to save images to. "Reset to default" returns it to `Pictures\Clipotto` |
+| Language | "Automatic (match Windows)", "日本語" (Japanese), or "English". "Automatic" is the default |
+
+The settings, including "Pause", are saved to `%APPDATA%\Clipotto\settings.ini` and kept after you exit Clipotto. If this file doesn't exist, Clipotto starts with the default settings.
 
 ### Starting automatically when your PC starts
 
@@ -92,9 +105,8 @@ Right-click the icon to use the following menu items.
 ## Notes
 
 - If you copy an image *file* in File Explorer, the clipboard holds the file path rather than image data, so nothing is saved.
-- Depending on the source app, transparency may be lost and the background may turn black.
+- If the source app doesn't put transparency information on the clipboard, the transparent parts may turn black.
 - When Windows "Do not disturb" (Focus) is on, notifications do not pop up on screen and appear only in the notification center.
-- The "Pause" and "Notify on save" settings are reset when you exit the app.
 
 ## Changelog
 
@@ -126,9 +138,11 @@ See [CHANGELOG.md](CHANGELOG.md) for the full history.
 ## 特長
 
 - **コピーするだけで自動保存** — スクリーンショット（Win + Shift + S）や、ブラウザの「画像をコピー」など、クリップボードに画像が入るたびに PNG で保存します。
+- **透過を保つ** — コピー元のアプリがクリップボードに透過情報を入れていれば、保存した PNG でも透過がそのまま残ります。
 - **軽い** — Windows のクリップボード変更通知を使っているので、定期チェックのような無駄な処理がなく、CPU をほとんど使いません。
 - **重複しない** — 同じ画像が続けてクリップボードに入っても、二重には保存しません。
 - **タスクトレイに常駐** — 画面の邪魔にならず、右クリックメニューから操作できます。
+- **日本語と英語に対応** — 画面の言語は、最初は Windows の表示言語に合わせます。「設定」で切り替えることもできます。
 - **ビルドが簡単** — Visual Studio は不要です。Windows に標準で入っている C# コンパイラでビルドできます。
 
 ## スクリーンショット
@@ -178,6 +192,8 @@ See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 ### 保存先
 
+最初は、次のフォルダに保存します。保存先は「設定」で変えられます。
+
 ```
 %USERPROFILE%\Pictures\Clipotto\
 ```
@@ -192,9 +208,21 @@ See [CHANGELOG.md](CHANGELOG.md) for the full history.
 | --- | --- |
 | 保存フォルダを開く | 保存先フォルダをエクスプローラーで開きます（アイコンのダブルクリックでも開けます） |
 | 一時停止 | 保存を一時的に止めます。もう一度選ぶと再開します |
-| 保存時に通知する | 保存したときに通知を表示するかどうかを切り替えます |
-| Clipotto について | バージョンとライセンス情報を表示します |
-| 終了 | Clipotto を終了します |
+| 設定... | 「クリポットの設定」ダイアログを開きます |
+| クリポットについて | バージョンとライセンス情報を表示します |
+| 終了 | クリポットを終了します |
+
+### 設定
+
+トレイメニューの「設定...」から、次の項目を変えられます。「OK」を押したときに反映されます。
+
+| 項目 | 内容 |
+| --- | --- |
+| 保存時に通知する | 画像を保存したときに通知を表示するかどうか（最初はオン） |
+| 保存先フォルダ | 画像の保存先。「既定に戻す」で `ピクチャ\Clipotto` に戻せます |
+| 表示言語 | 「自動（Windows の設定に合わせる）」「日本語」「English」から選べます。最初は「自動」です |
+
+「一時停止」を含む設定は `%APPDATA%\Clipotto\settings.ini` に保存され、クリポットを終了しても残ります。このファイルが無いときは、最初の設定のまま起動します。
 
 ### PC の起動時に自動で起動したい場合
 
@@ -204,9 +232,8 @@ See [CHANGELOG.md](CHANGELOG.md) for the full history.
 ## 注意事項
 
 - エクスプローラーで画像「ファイル」をコピーした場合は、クリップボードに入るのが画像データではなくファイルのパスなので、保存されません。
-- コピー元のアプリによっては、透過情報が失われて背景が黒くなることがあります。
+- コピー元のアプリがクリップボードに透過情報を入れていない場合は、透過部分が黒くなることがあります。
 - Windows の「応答不可」（集中モード）がオンのときは、通知は画面に出ずに通知センターにだけ表示されます。
-- 「一時停止」や「保存時に通知する」の設定は、アプリを終了すると元に戻ります。
 
 ## 更新履歴
 

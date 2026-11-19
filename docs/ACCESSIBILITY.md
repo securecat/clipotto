@@ -1,6 +1,6 @@
 # Accessibility
 
-Last updated: 2026-11-17
+Last updated: 2026-11-19
 
 ## Priorities and Goals
 
@@ -8,6 +8,7 @@ This statement covers:
 
 - The system tray icon and its right-click menu
 - The notifications shown when an image is saved or saving fails
+- The "Clipotto Settings" dialog
 - The "About Clipotto" dialog
 
 The image files Clipotto saves are copies of what was on the clipboard, and are not covered by this statement.
@@ -20,12 +21,12 @@ For the UI, we target WCAG 2.2 Level AA, and we treat it as a minimum, not a cei
 - Screen readers: Tested with NVDA and Narrator. PC-Talker is not yet tested
 - Keyboard: Tested. All features can be operated with a keyboard alone. The tray icon can be reached with the standard Windows keys (Win + B to move to the notification area, arrow keys to select the icon, and the Application key or Shift + F10 to open the menu)
 - Windows contrast themes: Tested
-- Windows text size setting: Tested. The text of the menu and the About dialog follows the setting, including changes made while Clipotto is running
+- Windows text size setting: Tested. The text of the menu and the dialogs follows the setting, including changes made while Clipotto is running
 - Display scaling (high DPI): Tested. Text stays sharp when the scaling is changed without signing out
 
 ## Known Limitations
 
-- The UI is in Japanese only.
+We are not aware of any limitations at this time.
 
 ## Reporting Accessibility Barriers
 
@@ -64,13 +65,13 @@ When you change the UI:
 - Use system colors (`SystemColors`) so that Windows contrast themes apply. If you must use your own colors, keep text contrast at 7:1 or higher for body text and 4.5:1 or higher for secondary text, and keep non-text elements, such as borders and icons, at 3:1 or higher against adjacent colors
 - Use the system font (`SystemFonts.MessageBoxFont`) and don't make text smaller than it. Don't fix font sizes in points or pixels
 - Use automatic layout (`AutoSize`, `TableLayoutPanel`, `FlowLayoutPanel`) instead of fixed positions and sizes, so that longer text and larger fonts don't get cut off
-- Keep the app DPI-aware so that text stays sharp at higher display scaling, and make the UI text follow the Windows text size setting. Clipotto handles per-monitor DPI itself, so match pixel values, such as margins and image sizes, with `Dpi.Scale`, and fonts with `Dpi.CreateFont`, to the DPI of the monitor where the UI is shown
+- Keep the app DPI-aware so that text stays sharp at higher display scaling, and make the UI text follow the Windows text size setting. Clipotto handles per-monitor DPI itself: build dialogs on `ScaledDialog` and scale pixel values, such as margins and image sizes, with its `S` method. Elsewhere, match pixel values with `Dpi.Scale`, and fonts with `Dpi.CreateFont`, to the DPI of the monitor where the UI is shown
 - Don't rely only on notifications that disappear on their own. Make the same information available somewhere that stays, such as the save folder or the tray icon's tooltip
 - Don't add anything that moves on its own, such as animations or auto-scrolling
 
 After the change, check that everything can be operated with a keyboard alone, and that a screen reader reads the content correctly.
 
-Clipotto is built with the `csc.exe` (C# 5) that comes with .NET Framework 4.x. Don't use language features or libraries that require Visual Studio or a newer .NET.
+Clipotto is built with the `csc.exe` (C# 5) that comes with .NET Framework 4.x. Don't use language features or libraries that require Visual Studio or a newer .NET. The UI is available in English and Japanese, so add every new piece of text to `Texts` in both languages.
 
 ## Ownership and Maintenance
 
@@ -84,7 +85,7 @@ Suggestions about this statement or our approach to accessibility are also welco
 
 # アクセシビリティ
 
-最終更新：2026-11-17
+最終更新：2026-11-19
 
 ## 優先事項と目標
 
@@ -92,7 +93,8 @@ Suggestions about this statement or our approach to accessibility are also welco
 
 - タスクトレイのアイコンと、その右クリックメニュー
 - 画像を保存したとき・保存に失敗したときの通知
-- 「Clipotto について」ダイアログ
+- 「クリポットの設定」ダイアログ
+- 「クリポットについて」ダイアログ
 
 Clipotto が保存する画像ファイルは、クリップボードに入っていたものの複製なので、この文書の対象外です。
 
@@ -104,12 +106,12 @@ UIは WCAG 2.2 のレベル AA を目標とし、これを上限ではなく下�
 - スクリーンリーダー：NVDA とナレーターで確認済みです。PC-Talker は、まだ試していません
 - キーボード：確認済みです。すべての機能をキーボードだけで操作できます。タスクトレイのアイコンは、Windows の標準のキー操作（Win + B で通知領域に移動し、矢印キーでアイコンを選んで、アプリケーションキーか Shift + F10 でメニューを開く）で操作できます
 - Windows のコントラストテーマ：確認済みです
-- Windows の文字サイズの設定：確認済みです。メニューと「Clipotto について」ダイアログの文字が、設定に合わせて変わります。Clipotto を起動したまま設定を変えても追従します
+- Windows の文字サイズの設定：確認済みです。メニューとダイアログの文字が、設定に合わせて変わります。Clipotto を起動したまま設定を変えても追従します
 - 拡大率（高 DPI）：確認済みです。サインインし直さずに拡大率を変えても、文字はぼやけません
 
 ## 既知の制限
 
-- UI は日本語だけです。
+現在、把握している制限はありません。
 
 ## アクセシビリティの問題を報告する
 
@@ -148,13 +150,13 @@ UIを変更するときは、次を守ってください。
 - Windows のコントラストテーマが効くように、システムの色（`SystemColors`）を使う。どうしても独自の色を使う場合は、テキストのコントラスト比を本文で 7:1 以上、補足的なテキストで 4.5:1 以上にし、境界線やアイコンなどテキスト以外の要素も、隣り合う色に対して 3:1 以上にする
 - システムのフォント（`SystemFonts.MessageBoxFont`）を使い、それより小さくしない。文字サイズをポイントやピクセルで固定しない
 - 長い文字列や大きなフォントでも切れないように、位置や大きさを固定せず、自動レイアウト（`AutoSize`・`TableLayoutPanel`・`FlowLayoutPanel`）を使う
-- 拡大率を上げても文字がぼやけないように、高 DPI への対応を保つ。Windows の文字サイズの設定を変えたら、UI の文字の大きさも変わるようにする。Clipotto はモニターごとの拡大率を自前で扱っているため、余白や画像の大きさなどのピクセル値は `Dpi.Scale` で、フォントは `Dpi.CreateFont` で、UI を表示するモニターの DPI に合わせる
+- 拡大率を上げても文字がぼやけないように、高 DPI への対応を保つ。Windows の文字サイズの設定を変えたら、UI の文字の大きさも変わるようにする。Clipotto はモニターごとの拡大率を自前で扱っているため、ダイアログは `ScaledDialog` を土台にして作り、余白や画像の大きさなどのピクセル値は、その `S` メソッドで拡大する。それ以外の場所では、ピクセル値は `Dpi.Scale` で、フォントは `Dpi.CreateFont` で、UI を表示するモニターの DPI に合わせる
 - ひとりでに消える通知だけに頼らない。同じ情報を、保存フォルダやトレイアイコンのツールチップなど、消えない場所でも確かめられるようにする
 - アニメーションや自動スクロールなど、ひとりでに動くものを作らない
 
 変更したあとは、キーボードだけですべて操作できること、スクリーンリーダーで内容が正しく読み上げられることを確認してください。
 
-Clipotto は、.NET Framework 4.x 付属の `csc.exe`（C# 5）でビルドしています。Visual Studio や新しい .NET が必要になる言語機能・ライブラリは使わないでください。
+Clipotto は、.NET Framework 4.x 付属の `csc.exe`（C# 5）でビルドしています。Visual Studio や新しい .NET が必要になる言語機能・ライブラリは使わないでください。また、UI は英語と日本語に対応しているので、画面に出す文言を足すときは、`Texts` に両方の言語で用意してください。
 
 ## 責任者と保守
 
