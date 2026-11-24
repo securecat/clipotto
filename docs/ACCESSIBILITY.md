@@ -20,7 +20,8 @@ For the UI, we target WCAG 2.2 Level AA, and we treat it as a minimum, not a cei
 - Operating systems: Windows 10 / 11
 - Screen readers: Tested with NVDA and Narrator. PC-Talker is not yet tested
 - Keyboard: Tested. All features can be operated with a keyboard alone. The tray icon can be reached with the standard Windows keys (Win + B to move to the notification area, arrow keys to select the icon, and the Application key or Shift + F10 to open the menu)
-- Windows contrast themes: Tested
+- Windows contrast themes: Tested. While a contrast theme is on, Clipotto uses the system colors instead of its dark mode colors
+- Windows dark mode: Not yet tested
 - Windows text size setting: Tested. The text of the menu and the dialogs follows the setting, including changes made while Clipotto is running
 - Display scaling (high DPI): Tested. Text stays sharp when the scaling is changed without signing out
 
@@ -62,7 +63,7 @@ When you change the UI:
 - Make every feature reachable with a keyboard alone, in a logical Tab order. Set `AcceptButton` and `CancelButton` on dialogs
 - Don't hide an option by setting `Enabled = false`. Keep it available and explain why it can't be used right now
 - Don't hide focus indicators
-- Use system colors (`SystemColors`) so that Windows contrast themes apply. If you must use your own colors, keep text contrast at 7:1 or higher for body text and 4.5:1 or higher for secondary text, and keep non-text elements, such as borders and icons, at 3:1 or higher against adjacent colors
+- Use system colors (`SystemColors`) so that Windows contrast themes apply. The dark mode colors are defined in `Theme` and are not applied while a contrast theme is on. If you must use your own colors, define them there and keep text contrast at 7:1 or higher for body text and 4.5:1 or higher for secondary text, and keep non-text elements, such as borders and icons, at 3:1 or higher against adjacent colors
 - Use the system font (`SystemFonts.MessageBoxFont`) and don't make text smaller than it. Don't fix font sizes in points or pixels
 - Use automatic layout (`AutoSize`, `TableLayoutPanel`, `FlowLayoutPanel`) instead of fixed positions and sizes, so that longer text and larger fonts don't get cut off
 - Keep the app DPI-aware so that text stays sharp at higher display scaling, and make the UI text follow the Windows text size setting. Clipotto handles per-monitor DPI itself: build dialogs on `ScaledDialog` and scale pixel values, such as margins and image sizes, with its `S` method. Elsewhere, match pixel values with `Dpi.Scale`, and fonts with `Dpi.CreateFont`, to the DPI of the monitor where the UI is shown
@@ -105,7 +106,8 @@ UIは WCAG 2.2 のレベル AA を目標とし、これを上限ではなく下�
 - OS：Windows 10 / 11
 - スクリーンリーダー：NVDA とナレーターで確認済みです。PC-Talker は、まだ試していません
 - キーボード：確認済みです。すべての機能をキーボードだけで操作できます。タスクトレイのアイコンは、Windows の標準のキー操作（Win + B で通知領域に移動し、矢印キーでアイコンを選んで、アプリケーションキーか Shift + F10 でメニューを開く）で操作できます
-- Windows のコントラストテーマ：確認済みです
+- Windows のコントラストテーマ：確認済みです。コントラストテーマがオンのときは、ダークモード用の色ではなく、システムの色を使います
+- Windows のダークモード：まだ試していません
 - Windows の文字サイズの設定：確認済みです。メニューとダイアログの文字が、設定に合わせて変わります。Clipotto を起動したまま設定を変えても追従します
 - 拡大率（高 DPI）：確認済みです。サインインし直さずに拡大率を変えても、文字はぼやけません
 
@@ -147,7 +149,7 @@ UIを変更するときは、次を守ってください。
 - すべての機能を、キーボードだけで、自然な Tab 順で操作できるようにする。ダイアログには `AcceptButton` と `CancelButton` を設定する
 - `Enabled = false` で選択肢を使えなくしない。選べる状態のまま、いまは使えない理由を伝える
 - フォーカスインジケーターを消さない
-- Windows のコントラストテーマが効くように、システムの色（`SystemColors`）を使う。どうしても独自の色を使う場合は、テキストのコントラスト比を本文で 7:1 以上、補足的なテキストで 4.5:1 以上にし、境界線やアイコンなどテキスト以外の要素も、隣り合う色に対して 3:1 以上にする
+- Windows のコントラストテーマが効くように、システムの色（`SystemColors`）を使う。ダークモード用の色は `Theme` にまとめてあり、コントラストテーマがオンのときは使わない。どうしても独自の色を使う場合は、`Theme` に定義したうえで、テキストのコントラスト比を本文で 7:1 以上、補足的なテキストで 4.5:1 以上にし、境界線やアイコンなどテキスト以外の要素も、隣り合う色に対して 3:1 以上にする
 - システムのフォント（`SystemFonts.MessageBoxFont`）を使い、それより小さくしない。文字サイズをポイントやピクセルで固定しない
 - 長い文字列や大きなフォントでも切れないように、位置や大きさを固定せず、自動レイアウト（`AutoSize`・`TableLayoutPanel`・`FlowLayoutPanel`）を使う
 - 拡大率を上げても文字がぼやけないように、高 DPI への対応を保つ。Windows の文字サイズの設定を変えたら、UI の文字の大きさも変わるようにする。Clipotto はモニターごとの拡大率を自前で扱っているため、ダイアログは `ScaledDialog` を土台にして作り、余白や画像の大きさなどのピクセル値は、その `S` メソッドで拡大する。それ以外の場所では、ピクセル値は `Dpi.Scale` で、フォントは `Dpi.CreateFont` で、UI を表示するモニターの DPI に合わせる

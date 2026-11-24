@@ -353,6 +353,182 @@ namespace Clipotto
         }
     }
 
+    // ダークテーマ
+    //
+    // Windows の「アプリモード」がダークのときに、メニューとダイアログをダークにする。
+    // コントラストテーマがオンのときは、システムの色をそのまま使う（ここでは何もしない）。
+    // 色は、文字が背景に対して 7:1 以上、境界線などが 3:1 以上になるように選んでいる。
+    static class Theme
+    {
+        public static readonly Color DialogBackground = Color.FromArgb(0x20, 0x20, 0x20);
+        public static readonly Color MenuBackground = Color.FromArgb(0x2B, 0x2B, 0x2B);
+        public static readonly Color InputBackground = Color.FromArgb(0x2B, 0x2B, 0x2B);
+        public static readonly Color ButtonBackground = Color.FromArgb(0x33, 0x33, 0x33);
+        public static readonly Color HoverBackground = Color.FromArgb(0x45, 0x45, 0x45);
+        public static readonly Color PressedBackground = Color.FromArgb(0x55, 0x55, 0x55);
+        public static readonly Color Text = Color.White;                          // 背景に対して 9.6:1 以上
+        public static readonly Color Border = Color.FromArgb(0x8B, 0x8B, 0x8B);   // 背景に対して 4.1:1 以上
+        public static readonly Color Link = Color.FromArgb(0x99, 0xC9, 0xFF);     // 背景に対して 8.2:1 以上
+
+        private const int DWMWA_USE_IMMERSIVE_DARK_MODE_OLD = 19;
+        private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+        private static extern int SetWindowTheme(IntPtr hwnd, string appName, string idList);
+
+        public static bool IsDark
+        {
+            get
+            {
+                if (SystemInformation.HighContrast) return false;
+                try
+                {
+                    using (var key = Registry.CurrentUser.OpenSubKey(
+                        @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                    {
+                        object value = key != null ? key.GetValue("AppsUseLightTheme") : null;
+                        return value is int && (int)value == 0;
+                    }
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+        }
+
+        // タイトルバーをダーク・ライトにする。ウィンドウハンドルができてから呼ぶこと
+        public static void ApplyTitleBar(Form form, bool dark)
+        {
+            int value = dark ? 1 : 0;
+            try
+            {
+                if (DwmSetWindowAttribute(form.Handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref value, sizeof(int)) != 0)
+                {
+                    DwmSetWindowAttribute(form.Handle, DWMWA_USE_IMMERSIVE_DARK_MODE_OLD, ref value, sizeof(int));
+                }
+            }
+            catch (DllNotFoundException) { }
+            catch (EntryPointNotFoundException) { }
+        }
+
+        // ダイアログと、その中のコントロールの色を設定する。
+        // ライトのときは、新しく作ったコントロールが既定の色のままなので、ダイアログだけを戻す
+        public static void ApplyToDialog(Form form, bool dark)
+        {
+            if (form.IsHandleCreated) ApplyTitleBar(form, dark);
+            if (!dark)
+            {
+                form.ResetBackColor();
+                form.ResetForeColor();
+                return;
+            }
+            form.BackColor = DialogBackground;
+            form.ForeColor = Text;
+            foreach (Control c in form.Controls) ApplyToControl(c);
+        }
+
+        private static void ApplyToControl(Control c)
+        {
+            var button = c as Button;
+            var check = c as CheckBox;
+            var link = c as LinkLabel;
+            if (button != null)
+            {
+                button.FlatStyle = FlatStyle.Flat;
+                button.BackColor = ButtonBackground;
+                button.ForeColor = Text;
+                button.FlatAppearance.BorderColor = Border;
+                button.FlatAppearance.MouseOverBackColor = HoverBackground;
+                button.FlatAppearance.MouseDownBackColor = PressedBackground;
+            }
+            else if (check != null)
+            {
+                check.FlatStyle = FlatStyle.Flat;
+                check.ForeColor = Text;
+                check.FlatAppearance.BorderColor = Text;
+            }
+            else if (link != null)
+            {
+                link.LinkColor = Link;
+                link.ActiveLinkColor = Link;
+                link.VisitedLinkColor = Link;
+            }
+            else if (c is TextBox || c is ComboBox)
+            {
+                c.BackColor = InputBackground;
+                c.ForeColor = Text;
+                // 枠線やドロップダウンのボタンも、Windows のダーク用の描画にする
+                WhenHandleCreated(c, () => SetWindowTheme(c.Handle, "DarkMode_CFD", null));
+            }
+
+            foreach (Control child in c.Controls) ApplyToControl(child);
+        }
+
+        private static void WhenHandleCreated(Control c, Action action)
+        {
+            if (c.IsHandleCreated)
+            {
+                action();
+            }
+            else
+            {
+                c.HandleCreated += (s, e) => action();
+            }
+        }
+    }
+
+    // ダークテーマのメニューの描画
+    class DarkMenuRenderer : ToolStripProfessionalRenderer
+    {
+        private class Colors : ProfessionalColorTable
+        {
+            public override Color ToolStripDropDownBackground { get { return Theme.MenuBackground; } }
+            public override Color ImageMarginGradientBegin { get { return Theme.MenuBackground; } }
+            public override Color ImageMarginGradientMiddle { get { return Theme.MenuBackground; } }
+            public override Color ImageMarginGradientEnd { get { return Theme.MenuBackground; } }
+            public override Color MenuBorder { get { return Theme.Border; } }
+            public override Color MenuItemBorder { get { return Theme.Text; } }
+            public override Color MenuItemSelected { get { return Theme.HoverBackground; } }
+            public override Color SeparatorDark { get { return Theme.Border; } }
+            public override Color SeparatorLight { get { return Theme.MenuBackground; } }
+            public override Color CheckBackground { get { return Theme.MenuBackground; } }
+            public override Color CheckSelectedBackground { get { return Theme.HoverBackground; } }
+            public override Color CheckPressedBackground { get { return Theme.HoverBackground; } }
+        }
+
+        public DarkMenuRenderer() : base(new Colors())
+        {
+            RoundedEdges = false;
+        }
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = Theme.Text;
+            base.OnRenderItemText(e);
+        }
+
+        // 既定のチェックマークは黒い画像で、ダークの背景では見えないため、自分で描く
+        protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
+        {
+            Rectangle r = e.ImageRectangle;
+            float w = Math.Max(1.5f, r.Width / 8f);
+            using (var pen = new Pen(Theme.Text, w))
+            {
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                e.Graphics.DrawLines(pen, new[]
+                {
+                    new PointF(r.Left + r.Width * 0.2f, r.Top + r.Height * 0.55f),
+                    new PointF(r.Left + r.Width * 0.42f, r.Top + r.Height * 0.75f),
+                    new PointF(r.Left + r.Width * 0.8f, r.Top + r.Height * 0.3f),
+                });
+            }
+        }
+    }
+
     // クリップボードの画像を、なるべく透過情報を保ったまま PNG のデータとして取り出す
     static class ClipboardImage
     {
@@ -559,8 +735,8 @@ namespace Clipotto
             this.settings = settings;
 
             menu = new ContextMenuStrip();
-            // 開くたびに、表示するモニターの拡大率と、Windows の文字サイズの設定に合わせる
-            menu.Opening += (s, e) => UpdateMenuFont();
+            // 開くたびに、表示するモニターの拡大率・Windows の文字サイズの設定・テーマに合わせる
+            menu.Opening += (s, e) => PrepareMenu();
             openFolderItem = new ToolStripMenuItem("", null, (s, e) => OpenFolder());
             pauseItem = new ToolStripMenuItem("", null, (s, e) => TogglePause());
             pauseItem.Checked = settings.Paused;
@@ -580,7 +756,11 @@ namespace Clipotto
             tray = new NotifyIcon();
             UpdateTrayIcon();
             tray.ContextMenuStrip = menu;
-            tray.DoubleClick += (s, e) => OpenFolder();
+            // 画面を持たないアプリなので、左クリックでも右クリックと同じメニューを出す
+            tray.MouseUp += (s, e) =>
+            {
+                if (e.Button == MouseButtons.Left) ShowTrayMenu();
+            };
             ApplyTexts();
             tray.Visible = true;
 
@@ -606,7 +786,16 @@ namespace Clipotto
             if (old != null) old.Dispose();
         }
 
-        private void UpdateMenuFont()
+        // 右クリックのときと同じ NotifyIcon の内部の処理でメニューを開く。
+        // ContextMenuStrip.Show を直接呼ぶと、メニューの外をクリックしても閉じないなどの不具合が出るため
+        private void ShowTrayMenu()
+        {
+            MethodInfo show = typeof(NotifyIcon).GetMethod(
+                "ShowContextMenu", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (show != null) show.Invoke(tray, null);
+        }
+
+        private void PrepareMenu()
         {
             int dpi = Dpi.ForPoint(Cursor.Position);
             Font old = menuFont;
@@ -616,6 +805,15 @@ namespace Clipotto
             }
             menu.Font = menuFont;
             if (old != null) old.Dispose();
+
+            if (Theme.IsDark)
+            {
+                if (!(menu.Renderer is DarkMenuRenderer)) menu.Renderer = new DarkMenuRenderer();
+            }
+            else
+            {
+                menu.RenderMode = ToolStripRenderMode.ManagerRenderMode;
+            }
         }
 
         // いまの言語で、メニューなどの文言を設定し直す
@@ -841,6 +1039,7 @@ namespace Clipotto
 
             Padding = new Padding(S(16));
             Control target = BuildContent();
+            Theme.ApplyToDialog(this, Theme.IsDark);
 
             // 作り直した場合は、フォーカスがあったコントロールにフォーカスを戻す
             if (rebuilding && !string.IsNullOrEmpty(focusedName))
@@ -872,9 +1071,16 @@ namespace Clipotto
             return button;
         }
 
+        // 開いている間に、文字サイズの設定やテーマ（ダーク・ライト）が変わったら作り直す
         private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
         {
             if (!IsDisposed) Rebuild();
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Theme.ApplyTitleBar(this, Theme.IsDark);
         }
 
         protected override void WndProc(ref Message m)

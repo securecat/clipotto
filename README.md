@@ -16,6 +16,7 @@
 - **No duplicates** — If the same image is put on the clipboard several times in a row, it is saved only once.
 - **Lives in the system tray** — It stays out of your way and is operated from the right-click menu.
 - **English and Japanese** — The UI follows the Windows display language by default, and you can switch it in Settings.
+- **Dark mode** — The menu and dialogs follow the Windows app mode (light or dark).
 - **Easy to build** — No Visual Studio required. It builds with the C# compiler that comes with Windows.
 
 ## Screenshot
@@ -75,11 +76,11 @@ Files are named after the date and time they were saved (e.g. `20261116_153012_1
 
 ### Tray menu
 
-Right-click the icon to use the following menu items.
+Click or right-click the icon to use the following menu items.
 
 | Menu item | Description |
 | --- | --- |
-| Open save folder | Opens the save folder in File Explorer (you can also double-click the icon) |
+| Open save folder | Opens the save folder in File Explorer |
 | Pause | Temporarily stops saving. Select it again to resume |
 | Settings... | Opens the Settings dialog |
 | About Clipotto | Shows the version and license information |
@@ -143,6 +144,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full history.
 - **重複しない** — 同じ画像が続けてクリップボードに入っても、二重には保存しません。
 - **タスクトレイに常駐** — 画面の邪魔にならず、右クリックメニューから操作できます。
 - **日本語と英語に対応** — 画面の言語は、最初は Windows の表示言語に合わせます。「設定」で切り替えることもできます。
+- **ダークモードに対応** — メニューとダイアログは、Windows のアプリモード（ライト・ダーク）に合わせて表示します。
 - **ビルドが簡単** — Visual Studio は不要です。Windows に標準で入っている C# コンパイラでビルドできます。
 
 ## スクリーンショット
@@ -202,11 +204,11 @@ See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 ### トレイメニュー
 
-アイコンを右クリックすると、次のメニューが使えます。
+アイコンをクリック、または右クリックすると、次のメニューが使えます。
 
 | メニュー | 内容 |
 | --- | --- |
-| 保存フォルダを開く | 保存先フォルダをエクスプローラーで開きます（アイコンのダブルクリックでも開けます） |
+| 保存フォルダを開く | 保存先フォルダをエクスプローラーで開きます |
 | 一時停止 | 保存を一時的に止めます。もう一度選ぶと再開します |
 | 設定... | 「クリポットの設定」ダイアログを開きます |
 | クリポットについて | バージョンとライセンス情報を表示します |
