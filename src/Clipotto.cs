@@ -337,6 +337,23 @@ namespace Clipotto
             return new Font(basis.FontFamily.Name, pixels, style, GraphicsUnit.Pixel);
         }
 
+        // フォントを入れ替える。新しいフォントが今のフォントと同じ内容なら、今のフォントを使い続ける。
+        // WinForms の Font プロパティは、同じ内容のフォントを設定しても差し替えないため、
+        // 今のフォントを破棄すると、破棄済みのフォントが使われ続けてしまう。
+        // 戻り値は、使わなくなった古いフォント（無ければ null）。コントロールに新しいフォントを
+        // 設定し終わってから破棄すること
+        public static Font ReplaceFont(ref Font current, Font candidate)
+        {
+            if (current != null && current.Equals(candidate))
+            {
+                candidate.Dispose();
+                return null;
+            }
+            Font old = current;
+            current = candidate;
+            return old;
+        }
+
         // 指定した DPI での、小さいアイコン（タスクトレイなど）の大きさ
         public static Size SmallIconSize(int dpi)
         {
@@ -811,10 +828,10 @@ namespace Clipotto
         private void PrepareMenu()
         {
             int dpi = Dpi.ForPoint(Cursor.Position);
-            Font old = menuFont;
+            Font old;
             using (var basis = SystemFonts.MenuFont)
             {
-                menuFont = Dpi.CreateFont(basis, 1f, FontStyle.Regular, dpi);
+                old = Dpi.ReplaceFont(ref menuFont, Dpi.CreateFont(basis, 1f, FontStyle.Regular, dpi));
             }
             menu.Font = menuFont;
             if (old != null) old.Dispose();
@@ -1039,14 +1056,14 @@ namespace Clipotto
             SuspendLayout();
             while (Controls.Count > 0) Controls[0].Dispose();
 
-            Font oldContent = contentFont;
-            Font oldTitle = titleFont;
+            Font oldContent, oldTitle;
             using (var basis = SystemFonts.MessageBoxFont)
             {
-                contentFont = Dpi.CreateFont(basis, ContentScale, FontStyle.Regular, dpi);
-                titleFont = Dpi.CreateFont(basis, ContentScale * 1.5f, FontStyle.Bold, dpi);
+                oldContent = Dpi.ReplaceFont(ref contentFont, Dpi.CreateFont(basis, ContentScale, FontStyle.Regular, dpi));
+                oldTitle = Dpi.ReplaceFont(ref titleFont, Dpi.CreateFont(basis, ContentScale * 1.5f, FontStyle.Bold, dpi));
             }
             Font = contentFont;
+            // 古いタイトル用のフォントを使っていたラベルは、上ですでに破棄している
             if (oldContent != null) oldContent.Dispose();
             if (oldTitle != null) oldTitle.Dispose();
 
