@@ -369,6 +369,8 @@ namespace Clipotto
         public static readonly Color Text = Color.White;                          // 背景に対して 9.6:1 以上
         public static readonly Color Border = Color.FromArgb(0x8B, 0x8B, 0x8B);   // 背景に対して 4.1:1 以上
         public static readonly Color Link = Color.FromArgb(0x99, 0xC9, 0xFF);     // 背景に対して 8.2:1 以上
+        public static readonly Color CheckBackground = Color.FromArgb(0x26, 0x4F, 0x78); // 白のチェックに対して 8.5:1
+        public static readonly Color CheckBorder = Link;                           // メニューの背景に対して 8.2:1
 
         private const int DWMWA_USE_IMMERSIVE_DARK_MODE_OLD = 19;
         private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
@@ -511,10 +513,21 @@ namespace Clipotto
             base.OnRenderItemText(e);
         }
 
-        // 既定のチェックマークは黒い画像で、ダークの背景では見えないため、自分で描く
+        // 既定のチェックマークは黒い画像で、ダークの背景では見えないため、自分で描く。
+        // ライトテーマと同じく、チェック部分に背景と枠線を付けて、チェックされていることを分かりやすくする
         protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
         {
             Rectangle r = e.ImageRectangle;
+            Rectangle box = Rectangle.Inflate(r, Math.Max(2, r.Width / 8), Math.Max(2, r.Height / 8));
+            int borderWidth = Math.Max(1, r.Width / 16);
+            using (var fill = new SolidBrush(Theme.CheckBackground))
+            using (var border = new Pen(Theme.CheckBorder, borderWidth))
+            {
+                e.Graphics.FillRectangle(fill, box);
+                border.Alignment = System.Drawing.Drawing2D.PenAlignment.Inset;
+                e.Graphics.DrawRectangle(border, box);
+            }
+
             float w = Math.Max(1.5f, r.Width / 8f);
             using (var pen = new Pen(Theme.Text, w))
             {
