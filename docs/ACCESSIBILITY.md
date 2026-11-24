@@ -21,7 +21,7 @@ For the UI, we target WCAG 2.2 Level AA, and we treat it as a minimum, not a cei
 - Screen readers: Tested with NVDA and Narrator. PC-Talker is not yet tested
 - Keyboard: Tested. All features can be operated with a keyboard alone. The tray icon can be reached with the standard Windows keys (Win + B to move to the notification area, arrow keys to select the icon, and the Application key or Shift + F10 to open the menu)
 - Windows contrast themes: Tested. While a contrast theme is on, Clipotto uses the system colors instead of its dark mode colors
-- Windows dark mode: Not yet tested
+- Windows dark mode: Tested. The menu and dialogs follow the setting, including changes made while Clipotto is running
 - Windows text size setting: Tested. The text of the menu and the dialogs follows the setting, including changes made while Clipotto is running
 - Display scaling (high DPI): Tested. Text stays sharp when the scaling is changed without signing out
 
@@ -107,7 +107,7 @@ UIは WCAG 2.2 のレベル AA を目標とし、これを上限ではなく下�
 - スクリーンリーダー：NVDA とナレーターで確認済みです。PC-Talker は、まだ試していません
 - キーボード：確認済みです。すべての機能をキーボードだけで操作できます。タスクトレイのアイコンは、Windows の標準のキー操作（Win + B で通知領域に移動し、矢印キーでアイコンを選んで、アプリケーションキーか Shift + F10 でメニューを開く）で操作できます
 - Windows のコントラストテーマ：確認済みです。コントラストテーマがオンのときは、ダークモード用の色ではなく、システムの色を使います
-- Windows のダークモード：まだ試していません
+- Windows のダークモード：確認済みです。メニューとダイアログが、設定に合わせて変わります。Clipotto を起動したまま設定を変えても追従します
 - Windows の文字サイズの設定：確認済みです。メニューとダイアログの文字が、設定に合わせて変わります。Clipotto を起動したまま設定を変えても追従します
 - 拡大率（高 DPI）：確認済みです。サインインし直さずに拡大率を変えても、文字はぼやけません
 
