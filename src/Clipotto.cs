@@ -34,7 +34,7 @@ namespace Clipotto
     {
         // exe・フォルダ名・設定ファイルの場所などに使う名前。画面に出す名前は Texts.AppName
         public const string Name = "Clipotto";
-        public const string Version = "1.1.0.0";
+        public const string Version = "1.2.0.0";
         public const string Description = "Automatically saves images copied to the clipboard";
         public const string Copyright = "Copyright (c) 2026 securecat";
         public const string License = "Released under the MIT License.";
