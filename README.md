@@ -21,7 +21,7 @@
 
 ## Screenshot
 
-![Tray menu](docs/screenshot-menu.png)
+![Tray menu](docs/screenshot-menu.en.png)
 
 ## Requirements
 
@@ -159,7 +159,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 ## スクリーンショット
 
-![トレイメニュー](docs/screenshot-menu.png)
+![トレイメニュー](docs/screenshot-menu.ja.png)
 
 ## 動作環境
 
