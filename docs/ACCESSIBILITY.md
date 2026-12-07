@@ -1,12 +1,12 @@
 # Accessibility
 
-Last updated: 2026-11-19
+Last updated: 2026-12-08
 
 ## Priorities and Goals
 
 This statement covers:
 
-- The system tray icon and its right-click menu
+- The system tray icon and its menu
 - The notifications shown when an image is saved or saving fails
 - The "Clipotto Settings" dialog
 - The "About Clipotto" dialog
@@ -18,12 +18,12 @@ For the UI, we target WCAG 2.2 Level AA, and we treat it as a minimum, not a cei
 ## Supported Environments
 
 - Operating systems: Windows 10 / 11
-- Screen readers: Tested with NVDA and Narrator. PC-Talker is not yet tested
-- Keyboard: Tested. All features can be operated with a keyboard alone. The tray icon can be reached with the standard Windows keys (Win + B to move to the notification area, arrow keys to select the icon, and the Application key or Shift + F10 to open the menu)
-- Windows contrast themes: Tested. While a contrast theme is on, Clipotto uses the system colors instead of its dark mode colors
-- Windows dark mode: Tested. The menu and dialogs follow the setting, including changes made while Clipotto is running
-- Windows text size setting: Tested. The text of the menu and the dialogs follows the setting, including changes made while Clipotto is running
-- Display scaling (high DPI): Tested. Text stays sharp when the scaling is changed without signing out
+- Screen readers: NVDA, Narrator
+- Keyboard: To reach the tray icon, press Win + B to move to the notification area and select the icon with the arrow keys. Then press the Application key or Shift + F10 to open the menu
+- Windows contrast themes: Tested
+- Windows dark mode: Tested
+- Windows text size setting: Tested
+- Display scaling (high DPI): Tested
 
 ## Known Limitations
 
@@ -86,13 +86,13 @@ Suggestions about this statement or our approach to accessibility are also welco
 
 # アクセシビリティ
 
-最終更新：2026-11-19
+最終更新：2026-12-08
 
 ## 優先事項と目標
 
 この文書が対象とするのは、次のとおりです。
 
-- タスクトレイのアイコンと、その右クリックメニュー
+- タスクトレイのアイコンと、そのメニュー
 - 画像を保存したとき・保存に失敗したときの通知
 - 「クリポットの設定」ダイアログ
 - 「クリポットについて」ダイアログ
@@ -104,12 +104,12 @@ UIは WCAG 2.2 のレベル AA を目標とし、これを上限ではなく下�
 ## 対応している環境
 
 - OS：Windows 10 / 11
-- スクリーンリーダー：NVDA とナレーターで確認済みです。PC-Talker は、まだ試していません
-- キーボード：確認済みです。すべての機能をキーボードだけで操作できます。タスクトレイのアイコンは、Windows の標準のキー操作（Win + B で通知領域に移動し、矢印キーでアイコンを選んで、アプリケーションキーか Shift + F10 でメニューを開く）で操作できます
-- Windows のコントラストテーマ：確認済みです。コントラストテーマがオンのときは、ダークモード用の色ではなく、システムの色を使います
-- Windows のダークモード：確認済みです。メニューとダイアログが、設定に合わせて変わります。Clipotto を起動したまま設定を変えても追従します
-- Windows の文字サイズの設定：確認済みです。メニューとダイアログの文字が、設定に合わせて変わります。Clipotto を起動したまま設定を変えても追従します
-- 拡大率（高 DPI）：確認済みです。サインインし直さずに拡大率を変えても、文字はぼやけません
+- スクリーンリーダー：NVDA、ナレーター
+- キーボード：タスクトレイのアイコンへは、Win + B で通知領域に移動し、矢印キーでアイコンを選びます。アプリケーションキーか Shift + F10 でメニューが開きます
+- Windows のコントラストテーマ：確認済み
+- Windows のダークモード：確認済み
+- Windows の文字サイズの設定：確認済み
+- 拡大率（高 DPI）：確認済み
 
 ## 既知の制限
 
