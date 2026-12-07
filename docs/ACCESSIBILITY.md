@@ -17,7 +17,7 @@ For the UI, we target WCAG 2.2 Level AA, and we treat it as a minimum, not a cei
 
 ## Supported Environments
 
-- Operating systems: Windows 10 / 11
+- Operating systems: Windows 11
 - Screen readers: NVDA, Narrator
 - Keyboard: To reach the tray icon, press Win + B to move to the notification area and select the icon with the arrow keys. Then press the Application key or Shift + F10 to open the menu
 - Windows contrast themes: Tested
@@ -103,7 +103,7 @@ UIは WCAG 2.2 のレベル AA を目標とし、これを上限ではなく下�
 
 ## 対応している環境
 
-- OS：Windows 10 / 11
+- OS：Windows 11
 - スクリーンリーダー：NVDA、ナレーター
 - キーボード：タスクトレイのアイコンへは、Win + B で通知領域に移動し、矢印キーでアイコンを選びます。アプリケーションキーか Shift + F10 でメニューが開きます
 - Windows のコントラストテーマ：確認済み
